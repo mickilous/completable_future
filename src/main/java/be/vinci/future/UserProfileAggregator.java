@@ -1,12 +1,15 @@
 package be.vinci.future;
 
+import be.vinci.future.domain.BasicInfo;
 import be.vinci.future.domain.CompleteUserProfile;
+import be.vinci.future.domain.Preferences;
 import be.vinci.future.service.UserBasicInfoService;
 import be.vinci.future.service.UserPreferencesService;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 /**
  * Exercice Agrégateur de Profils Utilisateur
@@ -45,7 +48,11 @@ public class UserProfileAggregator {
      */
     public CompletableFuture<CompleteUserProfile> fetchCompleteProfile(String userId) {
         // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+        CompletableFuture<BasicInfo> info = basicInfoService.fetchBasicInfo(userId);
+        CompletableFuture<Preferences> preferences = preferencesService.fetchPreferences(userId);
+        return info.thenCombine(preferences, (basicInfo, prefs) ->
+                new CompleteUserProfile(userId, basicInfo, prefs)
+        );
     }
 
     /**
@@ -68,7 +75,15 @@ public class UserProfileAggregator {
      */
     public List<CompleteUserProfile> fetchMultipleProfiles(List<String> userIds) {
         // TODO: Implémenter cette méthode
-        throw new UnsupportedOperationException("Pas encore implémenté");
+//        return userIds.stream()
+//                .map(this::fetchCompleteProfile)
+//                .map(CompletableFuture::join)
+//                .toList();
+
+        var f1 = userIds.stream().map(this::fetchCompleteProfile);
+        CompletableFuture<CompleteUserProfile>[] f2 = f1.toArray(CompletableFuture[]::new);
+        CompletableFuture.allOf(f2).join();
+        return Stream.of(f2).map(CompletableFuture::join).toList();
     }
 
     // ========== MÉTHODE MAIN POUR LES TESTS ==========
