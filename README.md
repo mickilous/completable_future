@@ -7,15 +7,29 @@ Votre tâche est d'implémenter une solution asynchrone efficace en utilisant **
 1. Récupérer les données depuis plusieurs services en parallèle
 2. Combiner les résultats en un profil unifié
 
-## Services Disponibles
+## Architecture
+
+### Modèle de Données
+
+Le profil utilisateur complet est représenté par la classe **`CompleteUserProfile`** qui agrège:
+- **`BasicInfo`** - informations de base (nom, email)
+- **`Preferences`** - préférences (thème, langue)
+
+Cette classe combine les données provenant de différents services pour créer une vue unifiée du profil utilisateur.
+
+### Services Disponibles
 
 Deux services simulés sont fournis (déjà implémentés dans des classes dédiées) :
 
 1. **UserBasicInfoService** - Retourne les informations de base de l'utilisateur (nom, email)
+   - Méthode: `fetchBasicInfo(String userId)` → `CompletableFuture<BasicInfo>`
    - Temps de réponse moyen : 200ms
 
 2. **UserPreferencesService** - Retourne les préférences utilisateur (thème, langue)
+   - Méthode: `fetchPreferences(String userId)` → `CompletableFuture<Preferences>`
    - Temps de réponse moyen : 150ms
+
+💡 **L'enjeu**: Ces deux services s'exécutent en parallèle, ce qui permet d'obtenir le profil complet en ~200ms au lieu de ~350ms si on les appelait séquentiellement.
 
 ## Exigences
 

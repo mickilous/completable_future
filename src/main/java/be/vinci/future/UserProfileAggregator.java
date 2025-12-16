@@ -51,17 +51,19 @@ public class UserProfileAggregator {
     /**
      * TODO: Implémenter cette méthode
      * <p>
-     * Récupérer les profils complets pour plusieurs utilisateurs en parallèle.
+     * Récupérer les profils complets pour plusieurs utilisateurs de manière efficace.
      * <p>
      * Exigences :
-     * - Traiter tous les utilisateurs de manière concurrente
+     * - Traiter tous les utilisateurs en parallèle
      * - Retourner une List<CompleteUserProfile>
+     * - Utiliser .join() pour attendre les résultats de toutes les futures avant de retourner la liste
      * <p>
      * Indices :
      * - Utiliser les streams pour créer des futures pour chaque userId
      * - Utiliser fetchCompleteProfile() pour chaque userId
-     * - CompletableFuture.allOf() attend que tous les futures se terminent
-     * - Utiliser .join() pour attendre les résultats et retourner la liste finale
+     * - CompletableFuture.allOf() combine toutes les futures en une seule
+     * - Utiliser .join() sur cette future combinée pour attendre que toutes se terminent
+     * - Puis extraire les résultats de chaque future avec .join()
      *
      * @param userIds the list of user identifiers
      * @return a list of complete user profiles
@@ -86,7 +88,8 @@ public class UserProfileAggregator {
             CompleteUserProfile profile = future.get(2, TimeUnit.SECONDS);
             System.out.println(profile);
         } catch (Exception e) {
-            System.out.println("Test 1 échoué : " + e.getMessage());
+            System.out.println("Test 1 échoué");
+            e.printStackTrace(System.out);
         }
 
         System.out.println("\n=== Test 2: Récupération de Plusieurs Profils ===");
@@ -97,6 +100,7 @@ public class UserProfileAggregator {
             profiles.forEach(System.out::println);
         } catch (Exception e) {
             System.out.println("Test 2 échoué : " + e.getMessage());
+            e.printStackTrace(System.out);
         }
 
         System.out.println("\n=== Tous les tests sont terminés ===");
