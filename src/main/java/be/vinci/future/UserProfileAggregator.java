@@ -6,9 +6,11 @@ import be.vinci.future.domain.Preferences;
 import be.vinci.future.service.UserBasicInfoService;
 import be.vinci.future.service.UserPreferencesService;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -75,15 +77,46 @@ public class UserProfileAggregator {
      */
     public List<CompleteUserProfile> fetchMultipleProfiles(List<String> userIds) {
         // TODO: Implémenter cette méthode
+        // 1) Solution courte (++)
 //        return userIds.stream()
 //                .map(this::fetchCompleteProfile)
 //                .map(CompletableFuture::join)
 //                .toList();
 
-        var f1 = userIds.stream().map(this::fetchCompleteProfile);
-        CompletableFuture<CompleteUserProfile>[] f2 = f1.toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(f2).join();
-        return Stream.of(f2).map(CompletableFuture::join).toList();
+        // 2) Solution avec CompletableFuture.allOf(f2) (--)
+        // Plus complexe que la solution courte mais
+        // On utilise CompletableFuture.allOf()
+//        var f1 = userIds.stream().map(this::fetchCompleteProfile);
+//        CompletableFuture<CompleteUserProfile>[] f2 = f1.toArray(CompletableFuture[]::new);
+//        CompletableFuture.allOf(f2).join();
+//        return Stream.of(f2).map(CompletableFuture::join).toList();
+
+        // 3) Solution sans Streams (+)
+        // Plus long mais hyper comprehensible
+//        CompletableFuture<CompleteUserProfile>[] f1 = new CompletableFuture[userIds.size()];
+//        for (int i = 0; i < userIds.size(); i++) {
+//            f1[i] = fetchCompleteProfile(userIds.get(i));
+//        }
+//        CompletableFuture.allOf(f1).join();
+//
+//        List<CompleteUserProfile> profiles = new ArrayList<>();
+//        for (CompletableFuture<CompleteUserProfile> future : f1) {
+//            profiles.add(future.join());
+//        }
+//        return profiles;
+
+        // Créer une future pour chaque utilisateur
+        List<CompletableFuture<CompleteUserProfile>> futures = userIds.stream()
+                .map(this::fetchCompleteProfile)
+                .collect(Collectors.toList());
+
+        // Attendre que toutes les futures se terminent
+        CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+
+        // Collecter les résultats
+        return futures.stream()
+                .map(CompletableFuture::join)
+                .collect(Collectors.toList());
     }
 
     // ========== MÉTHODE MAIN POUR LES TESTS ==========
